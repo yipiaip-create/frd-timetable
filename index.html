@@ -803,11 +803,22 @@ function timeSel(id,def){var h='<select id="'+id+'">';for(var t=360;t<=1440;t+=3
 function saved(){try{return JSON.parse(localStorage.getItem('frdTimes'))||[]}catch(e){return []}}
 function keepTimes(a){try{localStorage.setItem('frdTimes',JSON.stringify(a.slice(0,6)))}catch(e){}}
 function quick(d){var a=saved();return a.length?'<div class="quick"><span class="soft">用過：</span>'+a.map(function(t){return btn('＋ '+rtext(t.split('-').map(Number)),'slot',d,t)}).join('')+'</div>':''}
+function multiBox(ds){return '<div class="card"><h3>一次填多日</h3><div class="soft">1. 揀日子</div><div class="quick">'+ds.map(function(d){return btn(label(d),'pick','',d)}).join('')+btn('全選／取消','pickall','')+'</div><div class="soft">2. 揀時間</div><div class="slots">'+btn('全日','full','multi')+btn('清除','clear','multi')+'</div><div class="pickt">'+timeSel('fmulti',840)+btn('之前得','slot','multi','before')+btn('之後得','slot','multi','after')+'</div><div class="pickt">由'+timeSel('smulti',840)+'至'+timeSel('tmulti',1080)+btn('加','slot','multi','range')+'</div>'+quick('multi')+'</div>'}
+function bulk(k,x){
+  var ds=[].map.call(document.querySelectorAll('[data-do=pick].on'),function(b){return b.dataset.x});
+  if(!ds.length)return ask('請先揀日子',null);
+  var add=null;
+  if(k==='slot'){var v=+$('fmulti').value;add=x==='before'?[0,v]:x==='after'?[v,1440]:x==='range'?[+$('smulti').value,+$('tmulti').value]:x.split('-').map(Number);if(add[1]<=add[0])return ask('完結時間要遲過開始時間',null);if(x==='before'||x==='after'||x==='range'){var key=add.join('-');keepTimes([key].concat(saved().filter(function(t){return t!==key})))}}
+  var p=S.people[me]=S.people[me]||{free:{},v:{}},groups={};
+  ds.forEach(function(d){var n=k==='full'?true:k==='clear'?false:pack((p.free[d]===true?[]:ranges(p.free[d])).concat([add]));p.free[d]=n;(groups[n]=groups[n]||{on:n,dates:[]}).dates.push(d)});
+  Object.keys(groups).forEach(function(g){send({type:'freeAll',name:me,dates:groups[g].dates,on:groups[g].on})});
+  render();msg(busy?'儲存緊…':'');
+}
 function availView(){
   var ds=days();if(!ds.length)return '<div class="card">未設定日期。</div>';
   var all=ds.map(best).filter(Boolean).sort(function(a,b){return b.w.length-a.w.length||(b.e-b.s)-(a.e-a.s)||a.d.localeCompare(b.d)});
   var top='<div class="card"><h3>最多人得嘅時間</h3>'+(all.length?all.slice(0,5).map(function(t){var n=acts().filter(function(a){return a.fixed===t.d}).length;return '<div><b>'+label(t.d)+' '+rtext([t.s===360?0:t.s,t.e])+'</b> · '+t.w.length+'/'+names().length+' 人'+(n?' · 當日已有 '+n+' 個活動':'')+'</div>'}).join(''):'<div class="soft">要最少 2 個人時間撞啱先會顯示。</div>')+'</div>';
-  return top+'<div class="soft">撳「全日」，或者揀「之前得／之後得」，或者由幾點至幾點。可以加多過一段。</div>'+ds.map(function(d){
+  return top+'<div class="soft">撳「全日」，或者揀「之前得／之後得」，或者由幾點至幾點。可以加多過一段。</div>'+multiBox(ds)+ds.map(function(d){
     var mine=freeOf(me,d),full=((S.people[me]||{}).free||{})[d]===true;
     var rows=names().filter(function(n){return freeOf(n,d).length}).map(function(n){return '<div class="soft">'+esc(n)+'：'+freeOf(n,d).map(rtext).join('、')+'</div>'}).join('');
     var ev=acts().filter(function(a){return a.fixed===d||(!a.fixed&&(a.dates||[]).indexOf(d)>-1)}).map(function(a){return '<div class="dayev'+(a.fixed?'':' tbd')+'">'+(a.fixed?'📌 '+esc(span(a)):'❓ 夾緊')+' <b>'+esc(a.title)+'</b> · '+who(a.id,'join').length+' 人 JOIN</div>'}).join('');
@@ -851,6 +862,7 @@ $('view').onclick=function(e){
     tab='avail';$('view').innerHTML='';render();var el=$('v'+id);if(el)el.scrollIntoView({block:'center'});return;
   }
   if(k==='view'){tab=x;$('view').innerHTML='';return render()}
+  if(id==='multi'){if(needName())return;return bulk(k,x)}
   if(k==='slot'||k==='unslot'||k==='full'){
     if(needName())return;
     var p=S.people[me]=S.people[me]||{free:{},v:{}},rs=ranges(p.free[id]);
