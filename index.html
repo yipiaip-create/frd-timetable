@@ -623,6 +623,7 @@ function hm(m){m=m%1440;return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).s
 function span(a){return a.time?a.time+'–'+hm(mins(a.time)+(a.dur||2)*60):'時間未定 · 約 '+(a.dur||2)+' 個鐘'}
 function modeBar(){return '<div class="modes"><button data-do="mode" data-x="grid" class="'+(mode==='grid'?'on':'')+'">時間表</button><button data-do="mode" data-x="list" class="'+(mode==='list'?'on':'')+'">清單</button></div>'}
 function gridCard(a,style){return '<div class="ev" style="'+style+'"><div class="soft">'+esc(span(a))+'</div><b>'+esc(a.title)+'</b><div class="soft">JOIN '+who(a.id,'join').length+'：'+list(who(a.id,'join'))+'</div><div class="mini">'+joinButtons(a)+'</div></div>'}
+function freeN(d){return names().filter(function(p){return S.people[p].free[d]}).length}
 function gridView(){
   var ds=days(),fixed=acts().filter(function(a){return ds.indexOf(a.fixed)>-1}),H=60,lo=10,hi=23;
   fixed.forEach(function(a){if(a.time){var st=mins(a.time)/60;lo=Math.min(lo,Math.floor(st));hi=Math.max(hi,Math.min(24,Math.ceil(st+(a.dur||2))))}});
@@ -867,7 +868,8 @@ function boardCard(a,pos,all){
     (a.time?'<div class="resize-handle'+(layout==='rows'?' h':'')+'" data-resize><span></span></div>':'')+'</div>';
 }
 var opened={};
-function folded(d){return !opened[d]&&!names().some(function(p){return S.people[p].free[d]})&&!acts().some(function(a){return a.fixed===d})}
+function folded(d){return !opened[d]&&!acts().some(function(a){return a.fixed===d})}
+function freeN(d){return names().filter(function(p){return S.people[p].free[d]}).length}
 function gridView(){
   var ds=days(),all=acts().filter(function(a){return ds.indexOf(a.fixed)>-1}),rows=layout==='rows',n=E0-S0;
   var frags=ds.map(function(d,i){
@@ -886,9 +888,9 @@ function gridView(){
   var hours=[];for(var h=S0;h<E0;h++)hours.push(('0'+h%24).slice(-2)+':00');
   var board=rows?
     '<div class="board-wrap-rows"><div class="rows-scroll gs"><div class="rows-board"><div class="rows-headrow"><div class="rows-corner"></div><div class="rows-hours" style="width:'+n*RW+'px">'+hours.map(function(x){return '<div class="rows-hour">'+x+'</div>'}).join('')+'</div></div>'+
-      frags.map(function(f){if(f.fold)return '<div class="rows-day fold" data-g="unfold" data-id="'+f.d+'"><div class="rows-label">'+md(f.d)+' ▸</div><div class="foldtext" style="width:'+n*RW+'px">冇人得 · 撳開</div></div>';return '<div class="rows-day"><div class="rows-label">'+f.head+'</div><div class="day-body" data-date="'+f.d+'" style="width:'+n*RW+'px;height:'+RDH+'px">'+f.body+'</div></div>'}).join('')+'</div></div></div>':
+      frags.map(function(f){if(f.fold)return '<div class="rows-day fold" data-g="unfold" data-id="'+f.d+'"><div class="rows-label">'+md(f.d)+' ▸</div><div class="foldtext" style="width:'+n*RW+'px">'+freeN(f.d)+' 人得 · 未有活動</div></div>';return '<div class="rows-day"><div class="rows-label">'+f.head+'</div><div class="day-body" data-date="'+f.d+'" style="width:'+n*RW+'px;height:'+RDH+'px">'+f.body+'</div></div>'}).join('')+'</div></div></div>':
     '<div class="board-wrap-desktop"><div class="board-scroll gs"><div class="board"><div class="time-rail"><div class="rail-head"></div>'+hours.map(function(x){return '<div class="time-slot-label" style="height:'+RH+'px">'+x+'</div>'}).join('')+'</div>'+
-      frags.map(function(f){if(f.fold)return '<div class="day-col fold" data-g="unfold" data-id="'+f.d+'"><div class="day-head">'+md(f.d)+'<br>▸</div><div class="foldtext v">冇人得 · 撳開</div></div>';return '<div class="day-col"><div class="day-head">'+f.head+'</div><div class="day-body" data-date="'+f.d+'" style="height:'+n*RH+'px">'+f.body+'</div></div>'}).join('')+'</div></div></div>';
+      frags.map(function(f){if(f.fold)return '<div class="day-col fold" data-g="unfold" data-id="'+f.d+'"><div class="day-head">'+md(f.d)+'<br>▸</div><div class="foldtext v">'+freeN(f.d)+' 人得 · 未有活動</div></div>';return '<div class="day-col"><div class="day-head">'+f.head+'</div><div class="day-body" data-date="'+f.d+'" style="height:'+n*RH+'px">'+f.body+'</div></div>'}).join('')+'</div></div></div>';
   return tray()+'<div class="orig"><div class="tape-bar"><button class="ghost-btn" data-g="layout">'+(rows?'↔ 日子打橫':'↕ 日子打直')+'</button><button class="ghost-btn" data-g="add">＋ 加行程</button></div><div class="soft">撳卡睇詳情；撳空格加行程；長按拖去改時間／日子，拉邊位改時長。</div>'+board+'</div>';
 }
 function note(d,k){return (S.notes&&S.notes[d]&&S.notes[d][k])||''}
@@ -903,7 +905,7 @@ function listView(){
   var ds=days();
   return tray()+'<div class="orig"><div class="tape-bar"><button class="ghost-btn" data-do="allfree">'+(allFree()?'取消全選':'全選（日日都得）')+'</button><button class="ghost-btn" data-g="add">＋ 加行程</button></div><div class="lv-wrap">'+ds.map(function(d,i){
     var mine=acts().filter(function(a){return a.fixed===d}),free=names().filter(function(p){return S.people[p].free[d]}),chips=[];
-    if(folded(d))return '<section class="lv-day fold" id="d'+d+'" data-g="unfold" data-id="'+d+'"><b>Day '+(i+1)+'</b> · '+md(d)+'（週'+wk(d)+'）<span class="soft">冇人得 ▸</span></section>';
+    if(folded(d))return '<section class="lv-day fold" id="d'+d+'" data-g="unfold" data-id="'+d+'"><b>Day '+(i+1)+'</b> · '+md(d)+'（週'+wk(d)+'）<span class="soft">'+freeN(d)+' 人得 · 未有活動 ▸</span></section>';
     var h='<section class="lv-day" id="d'+d+'"><div class="lv-dayhead"><div class="lv-dname"><b>Day '+(i+1)+'</b> · '+ +d.slice(5,7)+'.'+ +d.slice(8)+'（週'+wk(d)+'）</div><button class="lv-copy" data-g="copy" data-id="'+d+'">📤 複製</button></div>'+
       '<div class="freerow"><button class="freebtn'+(free.indexOf(me)>-1?' on':'')+'" data-do="free" data-id="'+d+'">我呢日得</button><span class="soft">'+free.length+' 人得：'+list(free)+'</span></div>'+noteBox(d,'top');
     if(!note(d,'top'))chips.push(['top','全日']);
