@@ -799,19 +799,19 @@ function best(d){
   }
   return out;
 }
-function timeSel(id,def){var h='<select id="'+id+'">';for(var t=0;t<=1440;t+=30)h+='<option value="'+t+'"'+(t===def?' selected':'')+'>'+tm(t)+'</option>';return h+'</select>'}
+function timeSel(id,def){var h='<select id="'+id+'">';for(var t=360;t<1440;t+=30)h+='<option value="'+t+'"'+(t===def?' selected':'')+'>'+tm(t)+'</option>';return h+'</select>'}
 function saved(){try{return JSON.parse(localStorage.getItem('frdTimes'))||[]}catch(e){return []}}
 function keepTimes(a){try{localStorage.setItem('frdTimes',JSON.stringify(a.slice(0,6)))}catch(e){}}
 function quick(d){var a=saved();return a.length?'<div class="quick"><span class="soft">用過：</span>'+a.map(function(t){return btn('＋ '+rtext(t.split('-').map(Number)),'slot',d,t)}).join('')+'</div>':''}
 function availView(){
   var ds=days();if(!ds.length)return '<div class="card">未設定日期。</div>';
   var all=ds.map(best).filter(Boolean).sort(function(a,b){return b.w.length-a.w.length||(b.e-b.s)-(a.e-a.s)||a.d.localeCompare(b.d)});
-  var top='<div class="card"><h3>最多人得嘅時間</h3>'+(all.length?all.slice(0,5).map(function(t){var n=acts().filter(function(a){return a.fixed===t.d}).length;return '<div><b>'+label(t.d)+' '+tm(t.s)+'–'+tm(t.e)+'</b> · '+t.w.length+'/'+names().length+' 人'+(n?' · 當日已有 '+n+' 個活動':'')+'</div>'}).join(''):'<div class="soft">要最少 2 個人時間撞啱先會顯示。</div>')+'</div>';
-  return top+'<div class="soft">撳「全日」，或者自己揀由幾點至幾點再撳「加」。可以加多過一段。</div>'+ds.map(function(d){
+  var top='<div class="card"><h3>最多人得嘅時間</h3>'+(all.length?all.slice(0,5).map(function(t){var n=acts().filter(function(a){return a.fixed===t.d}).length;return '<div><b>'+label(t.d)+' '+rtext([t.s===360?0:t.s,t.e])+'</b> · '+t.w.length+'/'+names().length+' 人'+(n?' · 當日已有 '+n+' 個活動':'')+'</div>'}).join(''):'<div class="soft">要最少 2 個人時間撞啱先會顯示。</div>')+'</div>';
+  return top+'<div class="soft">撳「全日」，或者揀個鐘數再撳「之前得」或「之後得」。兩樣都可以加。</div>'+ds.map(function(d){
     var mine=freeOf(me,d),full=((S.people[me]||{}).free||{})[d]===true;
     var rows=names().filter(function(n){return freeOf(n,d).length}).map(function(n){return '<div class="soft">'+esc(n)+'：'+freeOf(n,d).map(rtext).join('、')+'</div>'}).join('');
     var ev=acts().filter(function(a){return a.fixed===d||(!a.fixed&&(a.dates||[]).indexOf(d)>-1)}).map(function(a){return '<div class="dayev'+(a.fixed?'':' tbd')+'">'+(a.fixed?'📌 '+esc(span(a)):'❓ 夾緊')+' <b>'+esc(a.title)+'</b> · '+who(a.id,'join').length+' 人 JOIN</div>'}).join('');
-    return '<div class="card" id="v'+d+'"><h3>'+label(d)+'</h3>'+(ev||'<div class="soft">未有活動</div>')+'<div class="slots">'+btn('全日','full',d,'',full?'on':'')+mine.filter(function(){return !full}).map(function(r,i){return btn(rtext(r)+' ✕','unslot',d,String(i),'on')}).join('')+'</div><div class="pickt">由'+timeSel('f'+d,720)+'至'+timeSel('t'+d,1080)+btn('加','slot',d,'')+'</div>'+quick(d)+(rows||'<div class="soft">暫時未有人填</div>')+'</div>';
+    return '<div class="card" id="v'+d+'"><h3>'+label(d)+'</h3>'+(ev||'<div class="soft">未有活動</div>')+'<div class="slots">'+btn('全日','full',d,'',full?'on':'')+mine.filter(function(){return !full}).map(function(r,i){return btn(rtext(r)+' ✕','unslot',d,String(i),'on')}).join('')+'</div><div class="pickt">'+timeSel('f'+d,840)+btn('之前得','slot',d,'before')+btn('之後得','slot',d,'after')+'</div>'+quick(d)+(rows||'<div class="soft">暫時未有人填</div>')+'</div>';
   }).join('');
 }
 function send(op){call('save',op)}
@@ -857,7 +857,7 @@ $('view').onclick=function(e){
     if(k==='full')p.free[id]=p.free[id]!==true;
     else{
       if(k==='unslot')rs.splice(+x,1);
-      else{var q=x?x.split('-').map(Number):[+$('f'+id).value,+$('t'+id).value],f=q[0],t=q[1];if(t<=f)return ask('完結時間要遲過開始時間',null);if(p.free[id]===true)rs=[];rs.push([f,t]);var key=f+'-'+t;if(!x)keepTimes([key].concat(saved().filter(function(v){return v!==key})))}
+      else{var own=x==='before'||x==='after',v=own?+$('f'+id).value:0,q=x==='before'?[0,v]:x==='after'?[v,1440]:x.split('-').map(Number),f=q[0],t=q[1];if(t<=f)return ask('完結時間要遲過開始時間',null);if(p.free[id]===true)rs=[];rs.push([f,t]);var key=f+'-'+t;if(own)keepTimes([key].concat(saved().filter(function(v){return v!==key})))}
       p.free[id]=pack(rs);
     }
     send({type:'free',name:me,date:id,on:p.free[id]});
