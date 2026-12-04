@@ -960,19 +960,19 @@ function lvItem(a){
 }
 function listView(){
   var ds=days();
-  return tray()+'<div class="orig"><div class="tape-bar"><button class="ghost-btn" data-do="allfree">'+(allFree()?'取消全選':'全選（日日都得）')+'</button><button class="ghost-btn" data-g="add">＋ 加行程</button></div><div class="lv-wrap">'+ds.map(function(d,i){
+  return tray()+'<div class="orig"><div class="tape-bar"><button class="ghost-btn" data-g="add">＋ 加行程</button></div><div class="lv-wrap">'+ds.map(function(d,i){
     var mine=acts().filter(function(a){return a.fixed===d}),free=names().filter(function(p){return S.people[p].free[d]}),chips=[];
-    if(folded(d))return '<section class="lv-day fold" id="d'+d+'" data-g="unfold" data-id="'+d+'"><b>Day '+(i+1)+'</b> · '+md(d)+'（週'+wk(d)+'）<span class="soft">'+freeN(d)+' 人得 · 未有活動 ▸</span></section>';
+    if(folded(d))return '<section class="lv-day fold" id="d'+d+'" data-g="unfold" data-id="'+d+'"><b>Day '+(i+1)+'</b> · '+md(d)+'（週'+wk(d)+'）<span class="soft">未有活動 ▸</span></section>';
     var h='<section class="lv-day" id="d'+d+'"><div class="lv-dayhead"><div class="lv-dname"><b>Day '+(i+1)+'</b> · '+ +d.slice(5,7)+'.'+ +d.slice(8)+'（週'+wk(d)+'）</div><button class="lv-copy" data-g="copy" data-id="'+d+'">📤 複製</button></div>'+
-      '<div class="freerow"><button class="freebtn'+(free.indexOf(me)>-1?' on':'')+'" data-do="free" data-id="'+d+'">我呢日得</button><span class="soft">'+free.length+' 人得：'+list(free)+'</span></div>'+noteBox(d,'top');
+      noteBox(d,'top');
     if(!note(d,'top'))chips.push(['top','全日']);
     mine.filter(function(a){return !a.time}).forEach(function(a){h+=lvItem(a)});
     SEGS.forEach(function(s,k){
       var its=mine.filter(function(a){if(!a.time)return false;var m=mins(a.time),x=0;SEGS.forEach(function(g,q){if(m>=g[2])x=q});return x===k});
       if(!its.length&&!note(d,s[0])){chips.push([s[0],s[1]]);return}
-      h+='<div class="lv-seg"><div class="lv-seghead"><span>'+s[1]+'</span><em>'+s[3]+'</em>'+(note(d,s[0])?'':'<button class="lv-add" data-g="note" data-id="'+d+'" data-x="'+s[0]+'">＋ 加字</button>')+'</div>'+its.map(lvItem).join('')+noteBox(d,s[0])+'</div>';
+      h+='<div class="lv-seg"><div class="lv-seghead"><span>'+s[1]+'</span><em>'+s[3]+'</em>'+'</div>'+its.map(lvItem).join('')+noteBox(d,s[0])+'</div>';
     });
-    return h+(chips.length?'<div class="lv-addrow">＋ 加字：'+chips.map(function(c){return '<button class="lv-chip" data-g="note" data-id="'+d+'" data-x="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>':'')+'</section>';
+    return h+(note(d,'top')?'':'<div class="lv-addrow"><button class="lv-chip" data-g="note" data-id="'+d+'" data-x="top">＋ 加字</button></div>')+'</section>';
   }).join('')+'</div></div>';
 }
 function timeView(){
