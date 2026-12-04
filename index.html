@@ -600,7 +600,7 @@ function msg(t){$('msg').textContent=t}
 function call(fn,arg){
   if(fn==='save'){busy++;msg('儲存緊…')}
   var r=google.script.run
-    .withSuccessHandler(function(d){if(fn==='save'){busy--;msg('')}if(!busy){S=d;render()}})
+    .withSuccessHandler(function(d){if(fn==='save'){busy--;msg('')}if(!busy){S=d;try{localStorage.setItem('frdCache',JSON.stringify(d))}catch(e){}render()}})
     .withFailureHandler(function(){if(fn==='save')busy--;msg('連唔到，請重新整理再試')});
   fn==='save'?r.save(arg):r.load();
 }
@@ -1056,6 +1056,8 @@ function gate(){
 $('crew').onclick=function(e){if(e.target.closest('[data-me]'))gate()};
 function showWho(){$('whoname').textContent=me||'未填名'}
 $('switch').onclick=function(){gate()};
+try{S=JSON.parse(localStorage.getItem('frdCache'))}catch(e){}
+if(S)render();
 showWho();if(!me)gate();
 call('load');
 setInterval(function(){var f=document.activeElement;if(!busy&&tab!=='set'&&!(f&&(f.tagName==='INPUT'||f.tagName==='SELECT'||f.tagName==='TEXTAREA')&&!$('dlg')&&!dragging))call('load')},30000);
